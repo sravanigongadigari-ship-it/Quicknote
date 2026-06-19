@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quick-Note</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #f5f0e8;
+    --surface: #ffffff;
+    --accent: #2563eb;
+    --accent2: #f59e0b;
+    --text: #1a1a2e;
+    --muted: #6b7280;
+    --border: #e5e0d5;
+    --danger: #ef4444;
+    --shadow: 0 4px 24px rgba(0,0,0,0.08);
+    --radius: 16px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Mono', monospace;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* Header */
+  header {
+    background: var(--text);
+    color: white;
+    padding: 18px 40px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  header .logo {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+
+  header .logo span {
+    color: var(--accent2);
+  }
+
+  header .tag {
+    background: var(--accent);
+    color: white;
+    font-size: 0.65rem;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-weight: 500;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  /* Main layout */
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 40px 24px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+    align-items: start;
+  }
+
+  /* Panel */
+  .panel {
+    background: var(--surface);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+
+  .panel-header {
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .panel-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .panel-title .icon {
+    width: 28px;
+    height: 28px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+  }
+
+  /* Textarea */
+  .note-input {
+    width: 100%;
+    min-height: 160px;
+    padding: 20px 24px;
+    border: none;
+    resize: vertical;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.88rem;
+    color: var(--text);
+    background: transparent;
+    outline: none;
+    line-height: 1.7;
+  }
+
+  .note-input::placeholder { color: #b0aaa0; }
+
+  .input-footer {
+    padding: 12px 24px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 1px dashed var(--border);
+  }
+
+  #charCount {
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  .btn-save {
+    background: var(--accent);
+    color: white;
+    border: none;
+    padding: 10px 24px;
+    border-radius: 10px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.2s;
+    letter-spacing: 0.3px;
+  }
+
+  .btn-save:hover { background: #1d4ed8; transform: translateY(-1px); }
+  .btn-save:active { transform: translateY(0); }
+
+  .btn-save.loading { opacity: 0.7; pointer-events: none; }
+
+  /* Flow diagram */
+  .flow {
+    padding: 16px 24px;
+    background: #f8f6f2;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+
+  .flow-step {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: white;
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-weight: 500;
+  }
+
+  .flow-arrow { color: #ccc; font-size: 0.8rem; }
+
+  /* Notes list */
+  .notes-count {
+    font-size: 0.75rem;
+    color: var(--muted);
+    background: var(--bg);
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-weight: 500;
+  }
+
+  .notes-list {
+    max-height: 520px;
+    overflow-y: auto;
+  }
+
+  .notes-list::-webkit-scrollbar { width: 4px; }
+  .notes-list::-webkit-scrollbar-track { background: transparent; }
+  .notes-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .note-item {
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    transition: background 0.15s;
+    animation: slideIn 0.3s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .note-item:hover { background: #fafaf8; }
+  .note-item:last-child { border-bottom: none; }
+
+  .note-body { flex: 1; min-width: 0; }
+
+  .note-time {
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  .note-text {
+    font-size: 0.85rem;
+    line-height: 1.6;
+    color: var(--text);
+    word-break: break-word;
+  }
+
+  .note-text.editing {
+    display: none;
+  }
+
+  .note-edit-input {
+    display: none;
+    width: 100%;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.85rem;
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    padding: 6px 10px;
+    outline: none;
+    resize: none;
+    line-height: 1.6;
+  }
+
+  .note-edit-input.visible { display: block; }
+
+  .note-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  .note-item:hover .note-actions { opacity: 1; }
+
+  .btn-icon {
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--border);
+    background: white;
+    border-radius: 7px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    transition: all 0.15s;
+  }
+
+  .btn-icon:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-icon.danger:hover { border-color: var(--danger); color: var(--danger); }
+  .btn-icon.save-edit:hover { border-color: #16a34a; color: #16a34a; }
+
+  .empty-state {
+    padding: 48px 24px;
+    text-align: center;
+    color: var(--muted);
+  }
+
+  .empty-state .emoji { font-size: 2.5rem; margin-bottom: 12px; }
+  .empty-state p { font-size: 0.85rem; line-height: 1.6; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--text);
+    color: white;
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-size: 0.82rem;
+    font-family: 'DM Mono', monospace;
+    opacity: 0;
+    transform: translateY(12px);
+    transition: all 0.3s;
+    z-index: 999;
+    pointer-events: none;
+  }
+
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.success { background: #16a34a; }
+  .toast.error { background: var(--danger); }
+
+  @media (max-width: 700px) {
+    .container { grid-template-columns: 1fr; }
+    header { padding: 16px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">📝 Quick<span>-Note</span></div>
+  <span class="tag">Beta</span>
+</header>
+
+<div class="container">
+
+  <!-- Left: New Note -->
+  <div>
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <div class="icon">✏️</div>
+          New Note
+        </div>
+      </div>
+      <textarea class="note-input" id="noteInput" placeholder="Type your note here..."></textarea>
+      <div class="input-footer">
+        <span id="charCount">0 characters</span>
+        <button class="btn-save" id="saveBtn" onclick="saveNote()">
+          💾 Save Note
+        </button>
+      </div>
+      <div class="flow">
+        <div class="flow-step">🌐 Frontend</div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step">🐍 Python</div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step">🗄️ SQLite</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: Saved Notes -->
+  <div>
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <div class="icon">🗂️</div>
+          Your Saved Notes
+        </div>
+        <span class="notes-count" id="notesCount">0 notes</span>
+      </div>
+      <div class="notes-list" id="notesList">
+        <div class="empty-state">
+          <div class="emoji">🗒️</div>
+          <p>No notes yet.<br/>Write something above!</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const textarea = document.getElementById('noteInput');
+  const charCount = document.getElementById('charCount');
+
+  textarea.addEventListener('input', () => {
+    const len = textarea.value.length;
+    charCount.textContent = len + ' character' + (len !== 1 ? 's' : '');
+  });
+
+  async function saveNote() {
+    const content = textarea.value.trim();
+    if (!content) { showToast('Please write something first!', 'error'); return; }
+
+    const btn = document.getElementById('saveBtn');
+    btn.classList.add('loading');
+    btn.textContent = '⏳ Saving...';
+
+    try {
+      const res = await fetch('/notes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content })
+      });
+      const note = await res.json();
+      textarea.value = '';
+      charCount.textContent = '0 characters';
+      prependNote(note);
+      updateCount(1);
+      showToast('Note saved! ✅', 'success');
+    } catch (e) {
+      showToast('Failed to save note.', 'error');
+    } finally {
+      btn.classList.remove('loading');
+      btn.innerHTML = '💾 Save Note';
+    }
+  }
+
+  async function loadNotes() {
+    const res = await fetch('/notes');
+    const notes = await res.json();
+    const list = document.getElementById('notesList');
+    if (notes.length === 0) {
+      list.innerHTML = `<div class="empty-state"><div class="emoji">🗒️</div><p>No notes yet.<br/>Write something above!</p></div>`;
+    } else {
+      list.innerHTML = notes.map(noteHTML).join('');
+    }
+    document.getElementById('notesCount').textContent = notes.length + ' note' + (notes.length !== 1 ? 's' : '');
+  }
+
+  function noteHTML(note) {
+    return `<div class="note-item" id="note-${note.id}">
+      <div class="note-body">
+        <div class="note-time">${note.created_at}</div>
+        <div class="note-text" id="text-${note.id}">${escapeHTML(note.content)}</div>
+        <textarea class="note-edit-input" id="edit-${note.id}" rows="2">${escapeHTML(note.content)}</textarea>
+      </div>
+      <div class="note-actions">
+        <button class="btn-icon" onclick="startEdit(${note.id})" title="Edit">✏️</button>
+        <button class="btn-icon save-edit" id="saveEdit-${note.id}" onclick="saveEdit(${note.id})" title="Save" style="display:none">✅</button>
+        <button class="btn-icon danger" onclick="deleteNote(${note.id})" title="Delete">🗑️</button>
+      </div>
+    </div>`;
+  }
+
+  function prependNote(note) {
+    const list = document.getElementById('notesList');
+    const empty = list.querySelector('.empty-state');
+    if (empty) list.innerHTML = '';
+    list.insertAdjacentHTML('afterbegin', noteHTML(note));
+  }
+
+  function startEdit(id) {
+    document.getElementById('text-' + id).classList.add('editing');
+    const inp = document.getElementById('edit-' + id);
+    inp.classList.add('visible');
+    inp.focus();
+    document.getElementById('saveEdit-' + id).style.display = 'flex';
+  }
+
+  async function saveEdit(id) {
+    const content = document.getElementById('edit-' + id).value.trim();
+    if (!content) return;
+    await fetch('/notes/' + id, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content })
+    });
+    document.getElementById('text-' + id).textContent = content;
+    document.getElementById('text-' + id).classList.remove('editing');
+    document.getElementById('edit-' + id).classList.remove('visible');
+    document.getElementById('saveEdit-' + id).style.display = 'none';
+    showToast('Note updated! ✏️', 'success');
+  }
+
+  async function deleteNote(id) {
+    await fetch('/notes/' + id, { method: 'DELETE' });
+    const el = document.getElementById('note-' + id);
+    el.style.opacity = '0';
+    el.style.transform = 'translateX(20px)';
+    el.style.transition = 'all 0.3s';
+    setTimeout(() => { el.remove(); updateCount(-1); }, 300);
+    showToast('Note deleted 🗑️');
+  }
+
+  function updateCount(delta) {
+    const el = document.getElementById('notesCount');
+    const current = parseInt(el.textContent) + delta;
+    el.textContent = current + ' note' + (current !== 1 ? 's' : '');
+    if (current === 0) {
+      document.getElementById('notesList').innerHTML = `<div class="empty-state"><div class="emoji">🗒️</div><p>No notes yet.<br/>Write something above!</p></div>`;
+    }
+  }
+
+  function showToast(msg, type = '') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast show ' + type;
+    setTimeout(() => { t.className = 'toast'; }, 2500);
+  }
+
+  function escapeHTML(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  // Ctrl+Enter to save
+  textarea.addEventListener('keydown', e => {
+    if (e.ctrlKey && e.key === 'Enter') saveNote();
+  });
+
+  loadNotes();
+</script>
+</body>
+</html>
